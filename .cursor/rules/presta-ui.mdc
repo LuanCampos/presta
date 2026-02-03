@@ -6,6 +6,8 @@ alwaysApply: false
 
 # Presta — UI e Componentes React
 
+**Contexto (ver definição completa em presta-core.mdc):** Presta é um app de avaliação de produtos: usuário usa a câmera do celular para escanear um produto e escrever ou ler avaliações. Parecido com o Desrotulando, porém focado em avaliações (não só "saúde"). Páginas principais: Home (feed de avaliações), Escanear produto, Minhas avaliações, Perfil do usuário. Interface séria e profissional.
+
 ## Tom Visual (OBRIGATÓRIO)
 
 A interface deve ser **séria e profissional**: clara, sóbria e confiável. Evitar aspecto lúdico ou informal.

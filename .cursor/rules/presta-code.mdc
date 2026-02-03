@@ -6,6 +6,17 @@ alwaysApply: false
 
 # Presta — Código, Tipos e Configuração
 
+## Contexto do Projeto (alinhado à definição em presta-core.mdc)
+
+Presta é um app de avaliação de produtos: usuário escaneia com a câmera do celular para escrever ou ler avaliações. Decisões:
+
+- **App único** para todos os usuários (sem multi-tenant).
+- **Escaneamento:** código de barras (possivelmente QR code no futuro).
+- **Produto:** identificado por código de barras; um barcode = um produto. Os próprios usuários alimentam o app; não criar múltiplas versões do mesmo produto (mesma marca/modelo = um só). Novas avaliações vão para o produto já criado.
+- **Avaliação:** exige login para escrever; contém rating (1–5) e comentário; futuramente fotos e interações (curtir/responder). Ver avaliações não exige login.
+- **Entidades principais:** Produto (escaneado), Avaliação (nota + texto), Usuário (quem avalia).
+- **Páginas principais:** Home (feed de avaliações), Escanear produto, Minhas avaliações, Perfil do usuário.
+
 ## TypeScript e Exports
 
 - **Named exports:** `export const Component` / `export function fn`. Proibido `export default`.
@@ -131,7 +142,7 @@ export const useProductByBarcode = (barcode: string) => {
 ## Imports Padrão (quando aplicável)
 
 ```ts
-import { useLanguage } from '@/contexts/LanguageContext';
+import { useLanguage } from '@/i18n';
 import { useAuth } from '@/contexts/AuthContext';
 import { logger } from '@/lib/logger';
 import { getSecureStorageItem } from '@/lib/storage/secureStorage';

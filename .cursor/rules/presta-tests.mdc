@@ -6,6 +6,8 @@ alwaysApply: false
 
 # Presta — Testes
 
+**Contexto (ver definição completa em presta-core.mdc):** App de avaliação de produtos — usuário escaneia com a câmera para escrever ou ler avaliações. App único (sem multi-tenant). Entidades: Produto (escaneado, por barcode), Avaliação (nota + texto), Usuário (quem avalia). Mocks devem refletir essas entidades e regras (ex.: um produto por barcode; avaliar exige login).
+
 ## Filosofia (REGRA DE OURO)
 
 Quando um teste falha, **a primeira ação é investigar se o código está errado**. NUNCA ajuste o teste para passar sem confirmar que o comportamento atual está correto.
