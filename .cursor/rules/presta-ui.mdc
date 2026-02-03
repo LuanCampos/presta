@@ -1,0 +1,124 @@
+---
+description: Padrões de UI — Tom visual, dialogs, formulários, tokens de cor, nomenclatura e a11y
+globs: src/**/*.tsx
+alwaysApply: false
+---
+
+# Presta — UI e Componentes React
+
+## Tom Visual (OBRIGATÓRIO)
+
+A interface deve ser **séria e profissional**: clara, sóbria e confiável. Evitar aspecto lúdico ou informal.
+
+| ✅ Fazer | ❌ Evitar |
+|----------|-----------|
+| Tipografia legível e consistente (`font-medium`/`font-semibold` para hierarquia) | Fontes decorativas, excesso de pesos ou tamanhos |
+| Bordas discretas (`border-border`), cantos moderados (`rounded-md`/`rounded-lg`) | Cantos muito arredondados (`rounded-full` em cards), bordas chamativas |
+| Cores do sistema (tokens); destaque só onde fizer sentido | Cores saturadas fora dos tokens, gradientes chamativos |
+| Ícones com peso consistente (ex.: Lucide `h-4 w-4`/`h-5 w-5`) | Ícones misturados (estilos diferentes), emojis na UI |
+| Espaçamento consistente (`space-y-4`, `gap-2`/`gap-4`) | Layouts apertados ou excessivamente “arejados” sem padrão |
+| Animações sutis e breves (transições de opacidade/transform) | Animações longas, bounce ou efeitos divertidos |
+| Textos objetivos e neutros (i18n); botões com rótulos claros | Tom casual, piadas ou duplo sentido em labels |
+
+**Resumo:** priorizar clareza, hierarquia visual e confiança; nenhum elemento deve parecer “brincalhão” ou experimental.
+
+## Nomenclatura de Componentes (OBRIGATÓRIO)
+
+| Sufixo | Uso | Exemplo |
+|--------|-----|---------|
+| `*FormFields` | Campos de form reutilizáveis (sem dialog) | `ProductFormFields` |
+| `*FormDialog` | Dialog criar/editar UMA entidade | `ReviewFormDialog`, `ProductFormDialog` |
+| `*ListDialog` | Dialog com lista + CRUD | `ReviewListDialog` |
+| `*ViewDialog` | Dialog somente leitura | `ProductDetailsDialog` |
+| `*Card` | Exibição compacta de entidade | `ProductCard`, `ReviewCard` |
+| `*List` | Lista fora de dialog | `ReviewList` |
+| `*Section` | Seção em página/dialog | `ProfileSection` |
+| `*Scanner` | Componente de escaneamento | `BarcodeScanner` |
+| `*Stars` | Exibição/input de rating | `RatingStars` |
+| `*Input` | Input especializado | `BarcodeInput` |
+| `*Empty` | Estado vazio | `ReviewsEmpty` |
+
+**❌ Nunca:** `*Manager`, `*Container`, `*Modal`, `*Form` (para dialogs), `*Wrapper`.
+
+## Tokens de Cor (NUNCA hardcoded)
+
+Usar sempre os tokens abaixo; não inventar cores. Manter uso **restrito**: pouco destaque, muita neutralidade (foreground/muted-foreground/border).
+
+| Contexto | Classe |
+|----------|--------|
+| Fundo dialog/card | `bg-card` |
+| Fundo inputs | `bg-secondary/50` |
+| Fundo list items | `bg-secondary/50` |
+| Footer dialog | `bg-secondary/30` |
+| Texto principal | `text-foreground` |
+| Texto secundário | `text-muted-foreground` |
+| Bordas | `border-border` |
+| Ícone título | `text-primary` |
+| Ação destrutiva | `text-destructive` / `bg-destructive` |
+| Hover editar | `hover:text-primary hover:bg-primary/10` |
+| Hover deletar | `hover:text-destructive hover:bg-destructive/10` |
+| Estrelas preenchidas | `text-yellow-400` |
+| Estrelas vazias | `text-muted-foreground` |
+
+## Dialog (padrão OBRIGATÓRIO)
+
+```tsx
+<Dialog open={open} onOpenChange={onOpenChange}>
+  <DialogContent className="bg-card border-border sm:max-w-md flex flex-col gap-0 p-0 max-h-[90vh] overflow-hidden">
+    <DialogHeader className="px-6 pt-6 pb-4 border-b border-border">
+      <DialogTitle className="flex items-center gap-2 text-lg font-semibold">
+        <Icon className="h-5 w-5 text-primary" />
+        {t('title')}
+      </DialogTitle>
+    </DialogHeader>
+    <div className="px-6 py-4 overflow-y-auto">
+      <div className="space-y-4">{/* campos */}</div>
+    </div>
+    <div className="px-6 py-4 border-t border-border bg-secondary/30 flex gap-2 justify-end">
+      <Button variant="outline" onClick={handleClose}>{t('cancel')}</Button>
+      <Button onClick={handleSave} disabled={saving}>{t('save')}</Button>
+    </div>
+  </DialogContent>
+</Dialog>
+```
+
+Tamanhos: `sm:max-w-sm` (confirm) | `sm:max-w-md` (form) | `sm:max-w-lg` (form complexo) | `sm:max-w-xl` (lista). **Não use `<DialogFooter>`.**
+
+## Formulário e Inputs
+
+- Campo: `Label htmlFor="id"` + `Input id="id" className="h-10 bg-secondary/50 border-border"`.
+- Select: `SelectTrigger className="h-10 bg-secondary/50 border-border"`, `SelectContent className="bg-card border-border"`.
+
+```tsx
+<div className="space-y-2">
+  <Label htmlFor="fieldId" className="text-sm font-medium">{t('label')}</Label>
+  <Input id="fieldId" className="h-10 bg-secondary/50 border-border" />
+</div>
+```
+
+## Rating Stars
+
+```tsx
+<RatingStars value={rating} onChange={setRating} size="lg" />
+```
+
+## Confirmação de Exclusão
+
+Sempre `ConfirmDialog` de `@/components/common` com `variant="destructive"`, `loading`, `title`, `description`. Nunca crie `Delete*ConfirmDialog` ou `*DeleteDialog`.
+
+## Acessibilidade (a11y)
+
+- Botões de ícone: **SEMPRE** `aria-label={t('edit')}` (ou ação correspondente).
+- Inputs: `id` + `<Label htmlFor="id">` pareados.
+- Imagens: `alt` descritivo ou `alt=""` se decorativa.
+
+```tsx
+// ✅ Botões de ícone com aria-label
+<Button variant="ghost" size="icon" aria-label={t('edit')}>
+  <Pencil className="h-4 w-4" />
+</Button>
+
+// ✅ Inputs pareados com Label
+<Label htmlFor="name">{t('name')}</Label>
+<Input id="name" />
+```

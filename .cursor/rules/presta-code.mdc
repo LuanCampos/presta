@@ -1,0 +1,140 @@
+---
+description: TypeScript, logger, config, i18n, erros e validação Zod
+globs: src/**/*.ts, src/**/*.tsx
+alwaysApply: false
+---
+
+# Presta — Código, Tipos e Configuração
+
+## TypeScript e Exports
+
+- **Named exports:** `export const Component` / `export function fn`. Proibido `export default`.
+- **Tipos:** Sem `any`; use `unknown` ou tipo específico. Types em `src/types/` com convenção: entidade base, `*Create`, `*Update`, `*WithDetails`, `*Input` (Zod).
+
+## Entidades Principais
+
+```typescript
+// src/types/product.ts
+export interface Product {
+  id: string;
+  barcode: string;
+  name: string;
+  brand?: string;
+  average_rating: number;
+  review_count: number;
+  created_at: string;
+}
+
+// src/types/review.ts
+export interface Review {
+  id: string;
+  product_id: string;
+  user_id: string;
+  rating: number;
+  comment: string;
+  created_at: string;
+}
+
+export interface ReviewWithUser extends Review {
+  user: { id: string; name: string; avatar_url?: string };
+}
+```
+
+## Logger e Storage
+
+- **Nunca** `console.log` / `console.*`. Use `logger.debug('context', { data })` e `logger.error('event', { error })` de `@/lib/logger`.
+- Acesso a armazenamento: `getSecureStorageItem()` / `setSecureStorageItem()` de `@/lib/storage/secureStorage`; nunca `localStorage.getItem` direto.
+
+## Configurações (nunca hardcoded)
+
+Valores de negócio em `src/lib/config/`:
+- `rating.ts` (MIN_RATING, MAX_RATING)
+- `scanner.ts` (SUPPORTED_BARCODE_FORMATS)
+- `review.ts` (MIN_COMMENT_LENGTH, MAX_COMMENT_LENGTH)
+
+```typescript
+// src/lib/config/rating.ts
+export const MIN_RATING = 1;
+export const MAX_RATING = 5;
+
+// src/lib/config/scanner.ts
+export const SUPPORTED_BARCODE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
+
+// src/lib/config/review.ts
+export const MIN_COMMENT_LENGTH = 10;
+export const MAX_COMMENT_LENGTH = 2000;
+```
+
+## i18n
+
+- Chaves em **pt.ts** e **en.ts** (mesma ordem, mesmas chaves).
+- Componentes: `const { t } = useLanguage();` e `t('chave')`. Nada hardcoded para texto de UI.
+
+## Validação Zod
+
+- Inputs de usuário validados com Zod antes de enviar ao backend. Schemas em `src/lib/validators/` (ex.: `reviewSchema.ts`). Use `schema.parse(data)` e exporte tipo com `z.infer<typeof schema>`.
+
+```typescript
+// src/lib/validators/reviewSchema.ts
+import { z } from 'zod';
+
+export const reviewSchema = z.object({
+  productId: z.string().uuid(),
+  rating: z.number().min(1).max(5),
+  comment: z.string().min(10).max(2000),
+});
+
+export type ReviewInput = z.infer<typeof reviewSchema>;
+```
+
+## Tratamento de Erros
+
+- Operações async: `try/catch` + `toast.success` / `toast.error` (sonner) + `logger.error` em falha. `finally` para reset de loading.
+- Sucesso: `toast.success(t('msg'))`. Erro: `toast.error(t('erro'))` + `logger.error('context', { error })`.
+
+```tsx
+import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
+
+try {
+  await onSave(data);
+  toast.success(t('saved'));
+} catch (error) {
+  logger.error('entity.save.failed', { error });
+  toast.error(t('errorSaving'));
+}
+```
+
+## Performance
+
+- `useMemo` para cálculos pesados derivados de props/state.
+- `useCallback` para funções passadas como props a filhos.
+
+## TanStack Query
+
+```typescript
+// src/hooks/useProducts.ts
+export const productKeys = {
+  all: ['products'] as const,
+  byBarcode: (barcode: string) => [...productKeys.all, 'barcode', barcode] as const,
+};
+
+export const useProductByBarcode = (barcode: string) => {
+  return useQuery({
+    queryKey: productKeys.byBarcode(barcode),
+    queryFn: () => productService.getByBarcode(barcode),
+    enabled: !!barcode,
+  });
+};
+```
+
+## Imports Padrão (quando aplicável)
+
+```ts
+import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { logger } from '@/lib/logger';
+import { getSecureStorageItem } from '@/lib/storage/secureStorage';
+import { productService } from '@/lib/services/productService';
+import { reviewService } from '@/lib/services/reviewService';
+```

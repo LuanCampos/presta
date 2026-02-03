@@ -1,0 +1,71 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+.yarn/cache
+.yarn/install-state.gz
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/patches
+.yarn/sdks
+.yarn/versions
+
+# Build
+dist
+dist-ssr
+*.local
+.vite
+
+# TypeScript (incremental / build info)
+*.tsbuildinfo
+# Emitidos por tsc -b a partir de tsconfig.node.json
+vite.config.js
+vite.config.d.ts
+
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# Test / coverage
+coverage
+.nyc_output
+*.lcov
+
+# Environment (Supabase URL/Key — nunca commitar)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+
+# Editor / IDE
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Lint / format cache
+.eslintcache
+.stylelintcache
+.prettiercache
+
+# Optional: descomente se não quiser versionar regras do Cursor
+# .cursor

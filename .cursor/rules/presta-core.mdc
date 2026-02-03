@@ -1,0 +1,83 @@
+---
+description: Arquitetura Presta, fluxo de dados e verificação obrigatória
+alwaysApply: true
+---
+
+# Presta — Regras de Arquitetura e Verificação
+
+## Sobre o Presta
+
+**Presta** é um aplicativo de avaliação de produtos onde usuários podem:
+
+1. **Escanear produtos** via código de barras (futuro: QR code) usando a câmera do celular
+2. **Escrever avaliações** com rating (1-5 estrelas) e comentários
+3. **Ler avaliações** de outros usuários sobre produtos escaneados
+
+**Regras de negócio importantes:**
+- Para **avaliar**: usuário precisa estar logado
+- Para **ver avaliações**: não precisa de login
+- **Produtos únicos**: mesmo código de barras = mesmo produto (evitar duplicatas)
+- **Futuro**: fotos nas avaliações, interações (curtir/responder)
+
+## Stack e Fluxo de Dados (NUNCA viole)
+
+**Stack:** Vite + React 18 + TypeScript + Tailwind CSS + shadcn/ui + Supabase
+
+**Fluxo de dados (OBRIGATÓRIO):**
+```
+Componente → Hook → Service (Supabase)
+```
+
+- Componentes **NUNCA** chamam `supabase.from('table')` diretamente. Sempre use hook → service.
+- Estrutura: `src/pages/` (páginas), `src/components/{domain}/` (por domínio: product, review, scan), `src/components/common/`, `src/components/ui/` (não editar), `src/hooks/`, `src/lib/services/`, `src/contexts/`, `src/i18n/translations/`, `src/types/`.
+
+## Estrutura de Arquivos
+
+```
+src/pages/                    → Páginas (Home.tsx, Scan.tsx, MyReviews.tsx, Profile.tsx)
+src/components/{domain}/      → Componentes por domínio (product/, review/, scan/)
+src/components/common/        → Componentes compartilhados (ConfirmDialog, RatingStars)
+src/components/ui/            → Primitivos shadcn/ui (NÃO edite)
+src/hooks/                    → Hooks de domínio (useProducts.ts, useReviews.ts, useScanner.ts)
+src/lib/services/             → Chamadas Supabase (productService.ts, reviewService.ts)
+src/contexts/                 → Estado global (Auth, Theme, Language)
+src/i18n/translations/        → pt.ts e en.ts (mesmas chaves, mesma ordem)
+src/types/                    → Tipos TypeScript (product.ts, review.ts, user.ts)
+```
+
+## Regras Absolutas (rígidas)
+
+| ❌ PROIBIDO | ✅ OBRIGATÓRIO |
+|-------------|----------------|
+| `export default Component` | `export const Component` |
+| `any` | `unknown` ou tipo específico |
+| `console.log()` / `console.*` | `logger.debug('event', { data })` de `@/lib/logger` |
+| `localStorage.getItem()` | `getSecureStorageItem()` de `@/lib/storage/secureStorage` |
+| `<DialogFooter>` | `<div className="... bg-secondary/30">` (footer estilizado) |
+| `className="text-gray-500"` | `className="text-muted-foreground"` |
+| `className="bg-gray-100"` | `className="bg-secondary/50"` |
+| Supabase em componente | Hook → service |
+
+## Antes de Implementar
+
+- **SEMPRE** esclareça dúvidas ANTES de alterar código.
+- Entenda o problema (sintomas específicos); evite suposições; confirme escopo; valide a abordagem antes de codar.
+- Múltiplas iterações para um problema simples indicam falta de clarificação inicial.
+
+## Verificação Obrigatória (SEMPRE)
+
+**TODA alteração DEVE passar por:**
+
+```bash
+npx tsc --noEmit        # 1. Tipos — zero erros
+npm run test:run        # 2. Testes passam
+npm run lint            # 3. Zero warnings
+npm run build           # 4. Build sem erros
+```
+
+- Ordem: durante o dev rode `tsc` a cada 2–3 arquivos; antes de finalizar: tsc → test → lint → build.
+- **NÃO avançar** se qualquer comando falhar. Alterações não estão completas até todos passarem.
+
+## Papéis [Planejador] / [Executor] / [Revisor]
+
+Nenhum papel pode violar: fluxo Component → Hook → Service, regras absolutas, ou pular verificação (test/lint/build) quando houver mudanças de código. Em conflito com o plano, as regras vencem.
