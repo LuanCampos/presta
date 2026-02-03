@@ -1,9 +1,12 @@
 import { useCallback, useState } from 'react'
+import { toast } from 'sonner'
 import { logger } from '@/lib/logger'
 import * as reviewService from '@/lib/services/reviewService'
 import type { Review, ReviewInsert } from '@/types/review'
+import { useLanguage } from '@/i18n'
 
 export function useReviews() {
+  const { t } = useLanguage()
   const [reviews, setReviews] = useState<Review[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<unknown>(null)
@@ -40,21 +43,26 @@ export function useReviews() {
     }
   }, [])
 
-  const create = useCallback(async (payload: ReviewInsert) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await reviewService.createReview(payload)
-      setReviews((prev) => [data, ...prev])
-      return data
-    } catch (e) {
-      logger.debug('useReviews.create.error', { error: e })
-      setError(e)
-      throw e
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const create = useCallback(
+    async (payload: ReviewInsert) => {
+      setLoading(true)
+      setError(null)
+      try {
+        const data = await reviewService.createReview(payload)
+        setReviews((prev) => [data, ...prev])
+        toast.success(t.toast.saved)
+        return data
+      } catch (e) {
+        logger.error('review.create.failed', { error: e })
+        toast.error(t.toast.errorSaving)
+        setError(e)
+        throw e
+      } finally {
+        setLoading(false)
+      }
+    },
+    [t],
+  )
 
   return { reviews, loading, error, getByProductId, getByUserId, create }
 }

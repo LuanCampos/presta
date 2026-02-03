@@ -24,7 +24,8 @@ Toda a documentação e o código devem estar de acordo com essa definição e c
 | **Páginas principais** | **Home** (feed de avaliações), **Escanear produto**, **Minhas avaliações**, **Perfil do usuário**. Parecido com o app Desrotulando, porém focado em **avaliações** e não na qualidade do produto apenas quanto a "saúde". |
 | **Entidades principais** | **Produto** (escaneado pela câmera), **Avaliação** (nota + texto do usuário), **Usuário** (quem avalia). Outras entidades só se forem importantes. |
 | **Informações do produto** | Os **próprios usuários** alimentam o app. **Sem múltiplas versões do mesmo produto**: mesma marca, mesmo modelo, mesmo tudo = só podemos criar uma vez. Novas avaliações vão para o produto que já foi criado. |
-| **Funcionalidades extras** | **Sim:** rating (1–5 estrelas) e comentários. **Futuro:** fotos do usuário junto com a avaliação; curtidas/comentários nas avaliações (interações). Sem categorias de produtos no escopo atual. |
+| **Funcionalidades extras** | **Sim:** rating (1–5 estrelas) obrigatório; **comentário opcional**. **Futuro:** fotos do usuário junto com a avaliação; curtidas/comentários nas avaliações (interações). Sem categorias de produtos no escopo atual. |
+| **Autor na avaliação** | **Nome e avatar desde o MVP** (tabela `profiles` vinculada a auth). |
 
 **Regras de negócio (resumo):**
 - **Produtos únicos:** mesmo código de barras = mesmo produto (evitar duplicatas)

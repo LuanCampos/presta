@@ -13,7 +13,7 @@ Presta é um app de avaliação de produtos: usuário escaneia com a câmera do 
 - **App único** para todos os usuários (sem multi-tenant).
 - **Escaneamento:** código de barras (possivelmente QR code no futuro).
 - **Produto:** identificado por código de barras; um barcode = um produto. Os próprios usuários alimentam o app; não criar múltiplas versões do mesmo produto (mesma marca/modelo = um só). Novas avaliações vão para o produto já criado.
-- **Avaliação:** exige login para escrever; contém rating (1–5) e comentário; futuramente fotos e interações (curtir/responder). Ver avaliações não exige login.
+- **Avaliação:** exige login para escrever; contém rating (1–5) obrigatório e comentário opcional; futuramente fotos e interações (curtir/responder). Ver avaliações não exige login.
 - **Entidades principais:** Produto (escaneado), Avaliação (nota + texto), Usuário (quem avalia).
 - **Páginas principais:** Home (feed de avaliações), Escanear produto, Minhas avaliações, Perfil do usuário.
 
@@ -42,12 +42,12 @@ export interface Review {
   product_id: string;
   user_id: string;
   rating: number;
-  comment: string;
+  comment: string | null;  // opcional ao avaliar
   created_at: string;
 }
 
 export interface ReviewWithUser extends Review {
-  user: { id: string; name: string; avatar_url?: string };
+  user: { id: string; name?: string; avatar_url?: string };  // nome/avatar desde o MVP (profiles)
 }
 ```
 
@@ -83,16 +83,17 @@ export const MAX_COMMENT_LENGTH = 2000;
 
 ## Validação Zod
 
-- Inputs de usuário validados com Zod antes de enviar ao backend. Schemas em `src/lib/validators/` (ex.: `reviewSchema.ts`). Use `schema.parse(data)` e exporte tipo com `z.infer<typeof schema>`.
+- Inputs de usuário validados com Zod antes de enviar ao backend. Schemas em `src/lib/validators/` (ex.: `reviewSchema.ts`). Use `schema.parse(data)` e exporte tipo com `z.infer<typeof schema>`. Comentário na avaliação é **opcional** (min/max quando preenchido).
 
 ```typescript
 // src/lib/validators/reviewSchema.ts
 import { z } from 'zod';
+import { MIN_COMMENT_LENGTH, MAX_COMMENT_LENGTH } from '@/lib/config/review';
 
 export const reviewSchema = z.object({
   productId: z.string().uuid(),
   rating: z.number().min(1).max(5),
-  comment: z.string().min(10).max(2000),
+  comment: z.string().min(MIN_COMMENT_LENGTH).max(MAX_COMMENT_LENGTH).optional().nullable(),
 });
 
 export type ReviewInput = z.infer<typeof reviewSchema>;

@@ -52,9 +52,9 @@ export const RatingStars: React.FC<RatingStarsProps> = ({
         >
           <span
             className={cn(
-              'inline-block text-muted-foreground',
+              'inline-block',
               s,
-              display >= rating ? 'text-amber-500' : 'opacity-40',
+              display >= rating ? 'text-yellow-400' : 'text-muted-foreground opacity-40',
             )}
           >
             ★

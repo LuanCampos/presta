@@ -32,5 +32,11 @@ export const en = {
     loading: 'Loading...',
     error: 'Something went wrong.',
     retry: 'Retry',
+    confirm: 'Confirm',
+    cancel: 'Cancel',
+  },
+  toast: {
+    saved: 'Saved successfully.',
+    errorSaving: 'Error saving. Please try again.',
   },
 }

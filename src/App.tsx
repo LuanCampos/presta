@@ -1,3 +1,4 @@
+import { Toaster } from 'sonner'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { ThemeProvider } from '@/contexts/ThemeContext'
@@ -54,6 +55,7 @@ export const App = () => {
       <LanguageProvider>
         <AuthProvider>
           <BrowserRouter>
+            <Toaster richColors position="top-center" />
             <Nav />
             <AppRoutes />
           </BrowserRouter>

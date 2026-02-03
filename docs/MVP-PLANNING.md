@@ -98,15 +98,17 @@ Este documento consolida as regras em `.cursor/rules` e o estado atual do reposi
 
 As decisões estão na **seção 0** deste documento e em **presta-core.mdc** (tabela "Decisões do projeto"). Resumo: avaliar exige login; ver avaliações não; app único; escaneamento por código de barras (QR no futuro); páginas Home, Escanear, Minhas avaliações, Perfil; entidades Produto, Avaliação, Usuário; usuários alimentam o app sem duplicar produto (mesmo barcode = um produto); rating e comentários hoje; fotos e interações no futuro. Não assumir o contrário ao implementar.
 
-## 4.1 Dúvidas técnicas ainda em aberto (implementação)
+## 4.1 Decisões técnicas (respostas)
 
-1. **Schema Supabase:** As tabelas `products` e `reviews` já existem com quais colunas? Existe política RLS? Precisamos de documento de migração ou SQL de criação?
-2. **Produto: `average_rating` e `review_count`:** Devem vir do banco (colunas calculadas/trigger) ou calculados no app a partir de `reviews`?
-3. **Review: comentário obrigatório ou opcional?** Hoje `Review.comment` é `string | null`. Zod exige comentário com min length?
-4. **Usuário em avaliações:** Nome/avatar vêm de `auth.users`, de tabela `profiles`, ou no MVP exibimos só “Usuário”/email?
-5. **Biblioteca de código de barras:** Qual biblioteca usar no MVP? (ex.: html5-qrcode, @zxing/browser) e formatos (EAN-13, EAN-8, UPC)?
-6. **i18n: `t` objeto vs função:** Manter `t.home.title` (objeto) ou migrar para `t('home.title')`?
-7. **TanStack Query no MVP:** Padronizar em TanStack Query já no MVP ou manter hooks atuais e migrar depois?
+| # | Dúvida | Resposta |
+|---|--------|----------|
+| 1 | **Schema Supabase** | Precisamos criar o SQL. Tabelas devem seguir padrões limpos e boas práticas do Supabase, com **campos de controle** (ex.: `created_at`, `updated_at`). Incluir RLS e documento de migração/criação. |
+| 2 | **Produto: `average_rating` e `review_count`** | Adotar a abordagem mais **performática e fácil de manter a longo prazo** (avaliar: colunas calculadas/trigger no DB vs. cálculo no app; documentar a escolha no README). |
+| 3 | **Review: comentário obrigatório ou opcional?** | **Comentário não é obrigatório** ao avaliar. Manter `comment` como `string | null`; Zod permite opcional (sem min length obrigatório). |
+| 4 | **Usuário em avaliações** | **Nome e avatar desde o MVP.** Fonte: tabela `profiles` (ou equivalente) vinculada a `auth.users`; tipos e serviços devem expor `ReviewWithUser` com `user: { id, name?, avatar_url? }`. |
+| 5 | **Biblioteca de código de barras** | Usar a biblioteca **considerada melhor** para o caso de uso (câmera no navegador, EAN-13, EAN-8, UPC etc.), desde que seja **gratuita** (ex.: html5-qrcode, @zxing/browser). Escolher na Fase 3 e documentar. |
+| 6 | **i18n: `t` objeto vs função** | Adotar o **melhor padrão** (objeto `t.home.title` vs. função `t('home.title')`); migrar o atual se necessário para alinhar ao padrão escolhido. |
+| 7 | **TanStack Query no MVP** | **Padronizar da forma correta desde já:** usar TanStack Query (useQuery/useMutation, queryKeys centralizados) nos hooks do MVP, sem deixar migração para depois. |
 
 ---
 
@@ -130,7 +132,7 @@ Cada fase termina com: `npx tsc --noEmit`, `npm run test:run`, `npm run lint`, `
   - `scanner.ts`: SUPPORTED_BARCODE_FORMATS (ex.: ean_13, ean_8, upc_a, upc_e).
 
 - **0.3 Validators (src/lib/validators/)**
-  - `reviewSchema.ts`: productId (uuid), rating (min/max), comment (min/max); exportar tipo `ReviewInput`.
+  - `reviewSchema.ts`: productId (uuid), rating (min/max), comment **opcional** (min/max quando preenchido); exportar tipo `ReviewInput`.
 
 - **0.4 Toast**
   - Instalar e configurar Sonner; renderizar `<Toaster />` no App (ou layout raiz).
@@ -159,19 +161,20 @@ Cada fase termina com: `npx tsc --noEmit`, `npm run test:run`, `npm run lint`, `
 
 **Objetivo:** Tipos alinhados às regras e ao schema real; serviços prontos para “get or create product by barcode” e reviews com usuário.
 
-- **1.1 Decisões e schema**
-  - Confirmar schema Supabase (products: id, barcode, name, brand?, average_rating?, review_count?, created_at; reviews: id, product_id, user_id, rating, comment, created_at).
-  - Definir se average_rating/review_count vêm do DB ou do app; se do app, productService pode não expor ou expor calculado.
-  - Definir se comentário é obrigatório (Review.comment como string) e se teremos ReviewWithUser.
+- **1.1 Banco Supabase: criação, conexão e refinamento**
+  - **Criar o projeto Supabase** (ou ambiente) e **conectar à aplicação** (variáveis de ambiente, client configurado no código).
+  - **Refinamento na implementação:** Os detalhes das primeiras tabelas (colunas, tipos, constraints, RLS) e suas regras serão refinados **no momento da implementação**, logo antes de gerar o SQL. Esses detalhes não precisam estar fixados nesta documentação; o que importa é que esse refinamento ocorra antes do SQL ser gerado de fato.
+  - **Em seguida:** gerar e aplicar o SQL de migração/criação com **boas práticas Supabase** e **campos de controle** (ex.: `created_at`, `updated_at`). Ex.: `products` (id, barcode UNIQUE, name, brand?, average_rating?, review_count?, created_at, updated_at); `reviews` (id, product_id, user_id, rating, comment nullable, created_at, updated_at); `profiles` (id, user_id FK auth.users, name?, avatar_url?, created_at, updated_at). RLS conforme regras de negócio.
+  - average_rating/review_count: implementar a abordagem mais performática e fácil de manter (ex.: trigger no DB ou cálculo no app; documentar no README).
 
 - **1.2 Tipos (src/types/)**
-  - **Product:** adicionar `brand?`, `average_rating`, `review_count` se vierem do backend; senão, manter só o que o backend retorna e documentar.
-  - **Review:** manter ou tornar `comment` obrigatório conforme decisão; adicionar `ReviewWithUser` com `user: { id, name, avatar_url? }` se houver fonte de nome/avatar.
-  - **User:** adicionar `name?`, `avatar_url?` se vierem de profiles/auth.
+  - **Product:** alinhar ao schema (brand?, average_rating, review_count conforme origem definida).
+  - **Review:** `comment` opcional (`string | null`); **ReviewWithUser** com `user: { id, name?, avatar_url? }` (fonte: tabela profiles).
+  - **User:** adicionar `name?`, `avatar_url?` (de profiles).
 
 - **1.3 Services**
-  - **productService:** função `getOrCreateByBarcode(barcode: string, defaultName?: string)`: getByBarcode; se null, createProduct com barcode e nome padrão; retornar produto. Garantir unicidade por barcode (constraint no DB).
-  - **reviewService:** getReviewsByProductId pode retornar com join de usuário se existir tabela profiles (ReviewWithUser); senão, retornar Review[] e exibir “Usuário” no MVP.
+  - **productService:** `getOrCreateByBarcode(barcode, defaultName?)`: getByBarcode; se null, create com barcode e nome padrão; retornar produto. Unicidade por barcode (constraint no DB).
+  - **reviewService:** getReviewsByProductId retornar com join em profiles (ReviewWithUser) para exibir nome e avatar desde o MVP.
   - Tratamento de erro: lançar para o hook; hooks/componentes usam toast + logger conforme presta-code.
 
 - **1.4 Testes**
@@ -210,7 +213,7 @@ Cada fase termina com: `npx tsc --noEmit`, `npm run test:run`, `npm run lint`, `
 **Objetivo:** Na página Scan, usar câmera para ler código de barras e obter um barcode válido.
 
 - **3.1 Escolha da biblioteca**
-  - Definir biblioteca (ex.: html5-qrcode ou @zxing/browser) e formatos (SUPPORTED_BARCODE_FORMATS em config).
+  - Escolher biblioteca **gratuita** considerada melhor para o caso (câmera no browser, EAN-13, EAN-8, UPC), ex.: html5-qrcode ou @zxing/browser; definir SUPPORTED_BARCODE_FORMATS em config.
   - Documentar no código ou em README.
 
 - **3.2 useScanner**
@@ -248,8 +251,8 @@ Cada fase termina com: `npx tsc --noEmit`, `npm run test:run`, `npm run lint`, `
   - Padrão de Dialog das regras (header, body, footer bg-secondary/30); nomenclatura presta-ui.
 
 - **4.3 Listagem de avaliações por produto**
-  - Componente de lista (ReviewList ou uso de ReviewCard em lista); dados via hook → reviewService.
-  - Se houver ReviewWithUser, exibir nome; senão “Usuário” ou email conforme decisão da Fase 1.
+  - Componente de lista (ReviewList ou uso de ReviewCard em lista); dados via hook → reviewService (ReviewWithUser).
+  - Exibir nome e avatar do usuário (desde o MVP, via profiles).
 
 - **4.4 Página “Minhas avaliações”**
   - useReviews.getByUserId(user.id) quando logado; lista de ReviewCard (ou com link para o produto).
@@ -259,8 +262,8 @@ Cada fase termina com: `npx tsc --noEmit`, `npm run test:run`, `npm run lint`, `
   - Remover DUMMY_REVIEWS; buscar “avaliações recentes” (novo método em reviewService se necessário, ex.: getRecentReviews(limit)) ou listar por produtos recentes; exibir lista real via hook.
   - Se não houver endpoint “recentes”, alternativa: mostrar CTA para Scan e link para My Reviews; ou lista vazia até haver dados.
 
-- **4.6 TanStack Query (opcional no MVP)**
-  - Se decidido na dúvida 7: migrar useProducts/useReviews para useQuery/useMutation com queryKeys em hooks; senão, manter hooks atuais e deixar migração para pós-MVP.
+- **4.6 TanStack Query**
+  - Padronizar desde já: useProducts/useReviews com useQuery/useMutation e queryKeys centralizados nos hooks (conforme decisão 4.1).
 
 - **4.7 Testes**
   - ReviewFormDialog: validação Zod (campos inválidos); submit com mock de useReviews e useAuth.
@@ -281,8 +284,8 @@ Cada fase termina com: `npx tsc --noEmit`, `npm run test:run`, `npm run lint`, `
   - Revisar todas as chaves pt/en; aria-labels em botões de ícone; Label+Input; alt em imagens.
 
 - **5.3 README**
-  - Como rodar (dev, build, test, lint); variáveis de ambiente (.env.example); como configurar Supabase (tabelas, RLS em uma frase ou link para doc).
-  - Escopo do MVP e decisões (ex.: comentário obrigatório, origem de average_rating).
+  - Como rodar (dev, build, test, lint); variáveis de ambiente (.env.example); como configurar Supabase (tabelas, RLS, link ou doc do SQL).
+  - Escopo do MVP e decisões (ex.: comentário opcional; origem de average_rating/review_count; nome/avatar via profiles).
 
 - **5.4 Cobertura**
   - `npm run test:coverage`; garantir 100% nos diretórios definidos, com exclusões documentadas no vitest.config.
@@ -306,10 +309,10 @@ Nenhum papel (Planejador/Executor/Revisor) pode pular essa verificação ou viol
 
 ## 7. Resumo de dependências do plano
 
-- **Fase 0** não depende de respostas às dúvidas; pode ser iniciada já.
-- **Fase 1** depende das respostas às dúvidas 1, 2, 3 e 5 (schema, rating/review_count, comentário, usuário em reviews).
-- **Fase 2** depende apenas de Auth já existente; dúvida 4 afeta apenas texto exibido.
-- **Fase 3** depende da dúvida 5 (biblioteca de barcode).
-- **Fase 4** consolida tudo; dúvida 7 (TanStack Query) define se faz parte do MVP ou pós-MVP.
+- **Fase 0** não depende das decisões técnicas; pode ser iniciada já.
+- **Fase 1** usa as decisões 4.1: criar SQL (tabelas + RLS + campos de controle); average_rating/review_count pela abordagem mais performática; comentário opcional; profiles para nome/avatar; ReviewWithUser.
+- **Fase 2** depende apenas de Auth já existente; profiles será usada para nome/avatar na listagem de reviews.
+- **Fase 3** escolhe biblioteca de barcode gratuita considerada melhor e documenta.
+- **Fase 4** consolida tudo com TanStack Query desde o início; i18n no melhor padrão (migrar se necessário).
 
-Assim que as dúvidas da seção 4 forem respondidas, este plano pode ser revisado (tipos, schema, serviços e textos) e a implementação seguida fase a fase, com testes e verificações em cada etapa.
+As decisões da seção 4.1 estão fechadas. O plano pode ser executado fase a fase, com testes e verificações em cada etapa.

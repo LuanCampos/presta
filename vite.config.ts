@@ -21,5 +21,10 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     passWithNoTests: true,
+    coverage: {
+      provider: 'v8',
+      include: ['src/lib/**/*.ts', 'src/lib/**/*.tsx', 'src/hooks/**/*.ts', 'src/components/**/*.tsx', 'src/contexts/**/*.tsx', 'src/pages/**/*.tsx'],
+      exclude: ['src/main.tsx', 'src/App.tsx', 'src/lib/supabase.ts', 'src/**/*.test.ts', 'src/**/*.test.tsx', 'src/test/**', 'src/vite-env.d.ts'],
+    },
   },
 })

@@ -32,5 +32,11 @@ export const pt = {
     loading: 'Carregando...',
     error: 'Algo deu errado.',
     retry: 'Tentar novamente',
+    confirm: 'Confirmar',
+    cancel: 'Cancelar',
+  },
+  toast: {
+    saved: 'Salvo com sucesso.',
+    errorSaving: 'Erro ao salvar. Tente novamente.',
   },
 }
